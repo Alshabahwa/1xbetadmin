@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HACKI BET | الإدارة</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#173d60,transparent 45%),#080d18;color:#f3f6ff;font-family:Tahoma,Arial,sans-serif}.wrap{max-width:850px;margin:25px auto;padding:15px}.brand{font-size:24px;font-weight:900;margin-bottom:5px}.brand b{color:#27d6e8}.muted{color:#91a5c2;font-size:12px;line-height:1.8}.card{background:linear-gradient(145deg,#17263c,#101827);border:1px solid #2b405d;border-radius:17px;padding:17px;margin-top:14px;box-shadow:0 10px 26px #0003}h2{font-size:17px;margin:0 0 13px}label{display:block;font-size:12px;color:#aabbd1;margin:10px 0 6px}input{width:100%;background:#0b1422;border:1px solid #31435d;border-radius:10px;padding:12px;color:white;font-size:14px}button{border:0;border-radius:10px;padding:11px 14px;background:linear-gradient(110deg,#1679ed,#24b7df);color:#fff;font-weight:bold;cursor:pointer}.danger{background:linear-gradient(110deg,#a6324d,#df4a62)}.ok{background:linear-gradient(110deg,#0b9c69,#24c98b)}.hidden{display:none}.stat{font-size:24px;color:#55e6b0;font-weight:bold}.warning{background:#302a19;border:1px solid #695528;color:#f5d98d;padding:11px;border-radius:10px;font-size:11px;line-height:1.8;margin-top:14px}.req{border:1px solid #344965;background:#101b2c;border-radius:13px;padding:13px;margin:10px 0}.req-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.pill{font-size:11px;border-radius:20px;padding:5px 9px;background:#4b3a17;color:#ffdc83}.pill.approved{background:#124a39;color:#79edbd}.pill.rejected{background:#542437;color:#ff9aab}.meta{font-size:12px;color:#b5c5d9;line-height:1.9;margin:9px 0}.actions{display:flex;gap:8px}.actions button{flex:1}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style></head><body><div class="wrap"><div class="brand">HACKI <b>BET</b> <span class="muted">ADMIN PANEL</span></div><div class="muted">مراجعة طلبات الإيداع والسحب وإدارة أرصدة الحسابات التجريبية</div>
+<div class="card" id="login"><h2>دخول الأدمن</h2><label>كلمة المرور</label><input id="pass" type="password" placeholder="كلمة مرور الأدمن"><button style="width:100%;margin-top:13px" onclick="login()">دخول</button><div class="muted" id="err"></div></div>
+<div id="dash" class="hidden">
+<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0">طلبات الإيداع</h2><button type="button" onclick="render()">تحديث البيانات</button></div><div class="muted">عند الموافقة يُضاف المبلغ إلى رصيد الحساب التجريبي. الرفض لا يغيّر الرصيد. تتحدث القائمة تلقائياً عند وصول تغيير من صفحة المستخدم على نفس النطاق.</div><div id="requests"></div></div>
+<div class="card"><h2>طلبات السحب</h2><div class="muted">عند الموافقة يتم اعتماد الطلب دون تعديل الرصيد لأنه خُصم عند الإرسال. عند الرفض يُعاد المبلغ تلقائياً إلى رصيد المستخدم.</div><div id="withdrawRequests"></div></div>
+ <div class="card"><h2>إدارة حسابات المستخدمين</h2><div class="muted" id="usersList"></div></div>
+<button class="danger" style="width:100%;margin-top:14px" onclick="logout()">تسجيل الخروج</button></div>
+<div class="warning">لوحة تجريبية محلية. كلمة المرور الافتراضية: 246810. يجب فتح ملف المستخدم وملف الأدمن من نفس النطاق (نفس الموقع) ليقرآ نفس التخزين. فتحهما كملفين منفصلين مباشرةً من الهاتف قد يمنع مشاركة البيانات. لا توجد بوابة دفع أو تحويل أموال حقيقي؛ الإيداع والسحب محاكاة تجريبية فقط.</div>
+</div>
+<script>
+const ADMIN_PASSWORD='246810', USERS_KEY='hackibet_demo_users_v2', REQUESTS_KEY='hackibet_demo_deposit_requests_v2', WITHDRAW_REQUESTS_KEY='hackibet_demo_withdraw_requests_v1';
+function users(){try{return JSON.parse(localStorage.getItem(USERS_KEY)||'{}')}catch(e){return {}}}
+function requests(){try{return JSON.parse(localStorage.getItem(REQUESTS_KEY)||'[]')}catch(e){return []}}
+function login(){if(document.getElementById('pass').value===ADMIN_PASSWORD){document.getElementById('login').classList.add('hidden');document.getElementById('dash').classList.remove('hidden');render()}else document.getElementById('err').textContent='كلمة المرور غير صحيحة'}
+function render(){
+ let rs=requests(),box=document.getElementById('requests');
+ if(!rs.length)box.innerHTML='<p class="muted">لا توجد طلبات إيداع حتى الآن.</p>';
+ else box.innerHTML=rs.map(r=>`<div class="req"><div class="req-head"><b>${esc(r.id)} — ${esc(r.username)}</b><span class="pill ${r.status==='approved'?'approved':r.status==='rejected'?'rejected':''}">${r.status==='pending'?'قيد المراجعة':r.status==='approved'?'تمت الموافقة':'مرفوض'}</span></div><div class="meta">المبلغ: <b>${Number(r.amount).toFixed(2)} ج.م</b><br>الوسيلة: ${esc(r.method)}<br>رقم المرسل: ${esc(r.senderWallet||'—')}<br>مرجع الطلب: ${esc(r.reference||'—')}<br>التاريخ: ${new Date(r.createdAt).toLocaleString('ar-EG')}</div>${r.receipt?`<a href="${r.receipt}" target="_blank" rel="noopener"><img src="${r.receipt}" alt="إيصال التحويل" style="width:100%;max-height:230px;object-fit:contain;background:#fff;border-radius:10px;margin:5px 0 12px"></a>`:'<div class="muted">لا توجد صورة إيصال مرفقة</div>'}${r.status==='pending'?`<div class="actions"><button class="ok" onclick="decide('${esc(r.id)}','approved')">موافقة وإضافة المبلغ</button><button class="danger" onclick="decide('${esc(r.id)}','rejected')">رفض الطلب</button></div>`:''}</div>`).join('');
+ let wr=withdrawRequests(),wbox=document.getElementById('withdrawRequests');
+ if(!wr.length)wbox.innerHTML='<p class="muted">لا توجد طلبات سحب حتى الآن.</p>';
+ else wbox.innerHTML=wr.map(r=>`<div class="req"><div class="req-head"><b>${esc(r.id)} — ${esc(r.username)}</b><span class="pill ${r.status==='approved'?'approved':r.status==='rejected'?'rejected':''}">${r.status==='pending'?'قيد المراجعة':r.status==='approved'?'تمت الموافقة':'مرفوض — تم رد المبلغ'}</span></div><div class="meta">المبلغ: <b>${Number(r.amount).toFixed(2)} ج.م</b><br>وسيلة السحب: ${esc(r.method)}<br>رقم الاستلام: ${esc(r.receiverWallet||'—')}<br>التاريخ: ${new Date(r.createdAt).toLocaleString('ar-EG')}</div>${r.status==='pending'?`<div class="actions"><button class="ok" onclick="decideWithdraw('${esc(r.id)}','approved')">موافقة على السحب</button><button class="danger" onclick="decideWithdraw('${esc(r.id)}','rejected')">رفض ورد المبلغ</button></div>`:''}</div>`).join('');
+ let us=users(),names=Object.keys(us);document.getElementById('usersList').innerHTML=names.length?names.map(n=>`<div class="meta"><b>ID / الحساب: ${esc(n)}</b><br>الرصيد: <b>${Number(us[n].balance||0).toFixed(2)} ج.م</b><br>طريقة التسجيل: ${esc(us[n].method||'—')} · تاريخ الإنشاء: ${us[n].createdAt?new Date(us[n].createdAt).toLocaleString('ar-EG'):'—'}</div>`).join(''):'لا توجد حسابات مسجلة.';
+}
+function withdrawRequests(){try{return JSON.parse(localStorage.getItem(WITHDRAW_REQUESTS_KEY)||'[]')}catch(e){return []}}
+function decideWithdraw(id,status){
+ let rs=withdrawRequests(),r=rs.find(x=>x.id===id);if(!r||r.status!=='pending')return;
+ if(status==='rejected'){
+  let us=users();if(!us[r.username]){alert('الحساب غير موجود؛ لا يمكن رد المبلغ');return}
+  if(!r.refunded){us[r.username].balance=Number(us[r.username].balance||0)+Number(r.amount);localStorage.setItem(USERS_KEY,JSON.stringify(us));r.refunded=true;}
+ }
+ r.status=status;r.reviewedAt=new Date().toISOString();localStorage.setItem(WITHDRAW_REQUESTS_KEY,JSON.stringify(rs));render();
+}
+function decide(id,status){
+ let rs=requests(),r=rs.find(x=>x.id===id);if(!r||r.status!=='pending')return;
+ if(status==='approved'){
+  let us=users();if(!us[r.username]){alert('الحساب غير موجود؛ لا يمكن إضافة النقاط');return}
+  us[r.username].balance=Number(us[r.username].balance||0)+Number(r.amount);localStorage.setItem(USERS_KEY,JSON.stringify(us));
+ }
+ r.status=status;r.reviewedAt=new Date().toISOString();localStorage.setItem(REQUESTS_KEY,JSON.stringify(rs));render();
+}
+window.addEventListener('storage',e=>{if(e.key===USERS_KEY||e.key===REQUESTS_KEY||e.key===WITHDRAW_REQUESTS_KEY){if(!document.getElementById('dash').classList.contains('hidden'))render()}});
+window.addEventListener('focus',()=>{if(!document.getElementById('dash').classList.contains('hidden'))render()});
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function logout(){document.getElementById('dash').classList.add('hidden');document.getElementById('login').classList.remove('hidden');document.getElementById('pass').value=''}
+</script></body></html>
